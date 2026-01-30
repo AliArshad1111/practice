@@ -1,64 +1,130 @@
-import Image from "next/image";
+import { redirect } from "next/navigation";
+import BookSection from "@/components/BookSection";
+import { getSession } from "@/lib/auth";
+import { getBooksByUserId } from "@/lib/books";
+import { books as fallbackBooks } from "@/data/books";
+import { HomeClient } from "./HomeClient";
 
-export default function Home() {
+function BookIcon() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.js file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+    </svg>
+  );
+}
+
+function BookOpenIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+    </svg>
+  );
+}
+
+function BookmarkIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+    </svg>
+  );
+}
+
+export default async function Home() {
+  const session = await getSession();
+  let books = fallbackBooks;
+
+  if (session?.userId) {
+    try {
+      books = await getBooksByUserId(session.userId);
+    } catch (err) {
+      console.error("Failed to fetch books:", err);
+    }
+  }
+
+  const readBooks = books.filter((b) => b.status === "read");
+  const readingBooks = books.filter((b) => b.status === "reading");
+  const wantToReadBooks = books.filter((b) => b.status === "want");
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between md:px-8">
+          <div>
+            <h1 className="font-serif text-2xl font-bold tracking-tight sm:text-3xl">
+              My Library
+            </h1>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Track your reading journey — past, present, and future
+            </p>
+          </div>
+          <HomeClient session={session} />
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl space-y-12 px-4 py-8 md:px-8 md:py-12">
+        {!session && (
+          <p className="rounded-lg border border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
+            You&apos;re viewing sample books.{" "}
+            <a href="/signup" className="font-medium text-primary underline-offset-4 hover:underline">
+              Sign up
             </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
+            or{" "}
+            <a href="/signin" className="font-medium text-primary underline-offset-4 hover:underline">
+              sign in
             </a>{" "}
-            center.
+            to manage your own library.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+        )}
+        <BookSection
+          title="Books I've Read"
+          books={readBooks}
+          icon={<BookIcon />}
+          description={`${readBooks.length} completed ${readBooks.length === 1 ? "book" : "books"}`}
+        />
+        <BookSection
+          title="Currently Reading"
+          books={readingBooks}
+          icon={<BookOpenIcon />}
+          description={`${readingBooks.length} ${readingBooks.length === 1 ? "book" : "books"} in progress`}
+        />
+        <BookSection
+          title="Want to Read"
+          books={wantToReadBooks}
+          icon={<BookmarkIcon />}
+          description={`${wantToReadBooks.length} ${wantToReadBooks.length === 1 ? "book" : "books"} in your queue`}
+        />
       </main>
     </div>
   );
